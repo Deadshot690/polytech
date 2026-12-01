@@ -85,12 +85,12 @@ export function AdminHeader({ onResetDefaults, onLogout }: AdminHeaderProps) {
         <div className="flex items-center gap-2">
           {/* View Public Portal */}
           <Link
-            to="/business-profile"
+            to="/bussiness-card"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-xl border border-border/80 bg-secondary/40 px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-secondary hover:text-primary"
           >
-            <span>View Public Profile</span>
+            <span>View Business Card</span>
             <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
           </Link>
 

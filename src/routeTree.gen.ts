@@ -16,6 +16,7 @@ import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as BussinessCardRouteImport } from './routes/bussiness-card'
 import { Route as BusinessProfileRouteImport } from './routes/business-profile'
 import { Route as BusinessCardRouteImport } from './routes/business-card'
 import { Route as BlogRouteImport } from './routes/blog'
@@ -62,6 +63,11 @@ const GalleryRoute = GalleryRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BussinessCardRoute = BussinessCardRouteImport.update({
+  id: '/bussiness-card',
+  path: '/bussiness-card',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BusinessProfileRoute = BusinessProfileRouteImport.update({
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/blog': typeof BlogRouteWithChildren
   '/business-card': typeof BusinessCardRoute
   '/business-profile': typeof BusinessProfileRoute
+  '/bussiness-card': typeof BussinessCardRoute
   '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/products': typeof ProductsRouteWithChildren
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/business-card': typeof BusinessCardRoute
   '/business-profile': typeof BusinessProfileRoute
+  '/bussiness-card': typeof BussinessCardRoute
   '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/projects': typeof ProjectsRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/blog': typeof BlogRouteWithChildren
   '/business-card': typeof BusinessCardRoute
   '/business-profile': typeof BusinessProfileRoute
+  '/bussiness-card': typeof BussinessCardRoute
   '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/products': typeof ProductsRouteWithChildren
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/business-card'
     | '/business-profile'
+    | '/bussiness-card'
     | '/contact'
     | '/gallery'
     | '/products'
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/business-card'
     | '/business-profile'
+    | '/bussiness-card'
     | '/contact'
     | '/gallery'
     | '/projects'
@@ -235,6 +246,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/business-card'
     | '/business-profile'
+    | '/bussiness-card'
     | '/contact'
     | '/gallery'
     | '/products'
@@ -257,6 +269,7 @@ export interface RootRouteChildren {
   BlogRoute: typeof BlogRouteWithChildren
   BusinessCardRoute: typeof BusinessCardRoute
   BusinessProfileRoute: typeof BusinessProfileRoute
+  BussinessCardRoute: typeof BussinessCardRoute
   ContactRoute: typeof ContactRoute
   GalleryRoute: typeof GalleryRoute
   ProductsRoute: typeof ProductsRouteWithChildren
@@ -318,6 +331,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bussiness-card': {
+      id: '/bussiness-card'
+      path: '/bussiness-card'
+      fullPath: '/bussiness-card'
+      preLoaderRoute: typeof BussinessCardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/business-profile': {
@@ -439,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogRoute: BlogRouteWithChildren,
   BusinessCardRoute: BusinessCardRoute,
   BusinessProfileRoute: BusinessProfileRoute,
+  BussinessCardRoute: BussinessCardRoute,
   ContactRoute: ContactRoute,
   GalleryRoute: GalleryRoute,
   ProductsRoute: ProductsRouteWithChildren,

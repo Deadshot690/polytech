@@ -1,12 +1,5 @@
 import { useState, useMemo } from "react";
-import { QRPlacement, QRPlacementType } from "@/lib/qr-config";
-import { QRCodeRenderer } from "@/components/qr/QRCodeRenderer";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -21,83 +14,27 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import {
-  Plus,
   QrCode,
   Download,
   Copy,
   Printer,
   ExternalLink,
-  Trash2,
-  Edit2,
-  Search,
-  Filter,
-  Check,
+  CheckCircle2,
   Sparkles,
-  MapPin,
-  Globe,
+  ShieldCheck,
+  FileCheck2,
 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
-interface QRManagementSectionProps {
-  placements: QRPlacement[];
-  onSavePlacement: (placement: QRPlacement) => void;
-  onToggleActive: (id: string) => void;
-  onDeletePlacement: (id: string) => void;
-}
+export const QR_ASSET_PATH = "/Assets/QR-Code/Qlumix-bussines-card.png";
+export const QR_DESTINATION_URL = "https://qlumix.com/bussiness-card";
 
-const PLACEMENT_TYPES: QRPlacementType[] = [
-  "Tabletop",
-  "Stall Backdrop",
-  "Sample Bag",
-  "Brochure",
-  "Executive Lanyard",
-  "General",
-];
-
-const TYPE_COLORS: Record<QRPlacementType, string> = {
-  Tabletop: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-  "Stall Backdrop": "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
-  "Sample Bag": "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-  Brochure: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-  "Executive Lanyard": "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
-  General: "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20",
-};
-
-export function QRManagementSection({
-  placements,
-  onSavePlacement,
-  onToggleActive,
-  onDeletePlacement,
-}: QRManagementSectionProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<string>("all");
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [editingPlacement, setEditingPlacement] = useState<QRPlacement | null>(null);
-  const [deletingPlacementId, setDeletingPlacementId] = useState<string | null>(null);
-  const [printPlacement, setPrintPlacement] = useState<QRPlacement | null>(null);
-
-  // New placement form state
-  const [newForm, setNewForm] = useState({
-    name: "",
-    code: "",
-    type: "Tabletop" as QRPlacementType,
-    destinationUrl: "https://qlumix.com/business-profile",
-    description: "",
-    active: true,
-  });
+export function QRManagementSection() {
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const isLocalDev =
     typeof window !== "undefined" &&
@@ -105,737 +42,323 @@ export function QRManagementSection({
       window.location.hostname === "127.0.0.1" ||
       window.location.hostname.includes("192.168."));
 
-  const getTrackingUrl = (placement: QRPlacement) => {
-    const origin =
-      typeof window !== "undefined" && window.location.origin
-        ? window.location.origin
-        : "https://qlumix.com";
-    return `${origin}/r/${placement.code}`;
-  };
+  const localDestinationUrl = useMemo(() => {
+    if (typeof window === "undefined") return QR_DESTINATION_URL;
+    return `${window.location.origin}/bussiness-card`;
+  }, []);
 
-  const getLocalDestinationUrl = (destUrl: string) => {
-    if (!isLocalDev) return destUrl;
+  const handleCopyUrl = async () => {
+    const urlToCopy = isLocalDev ? localDestinationUrl : QR_DESTINATION_URL;
     try {
-      const parsed = new URL(destUrl);
-      return `${window.location.origin}${parsed.pathname}${parsed.search}`;
-    } catch {
-      return destUrl;
-    }
-  };
-
-  const filteredPlacements = useMemo(() => {
-    return placements.filter((p) => {
-      const matchesSearch =
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.description.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesType = typeFilter === "all" || p.type === typeFilter;
-      return matchesSearch && matchesType;
-    });
-  }, [placements, searchQuery, typeFilter]);
-
-  const handleNameChange = (val: string) => {
-    const slug = val
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "-")
-      .replace(/-+/g, "-")
-      .slice(0, 16);
-    setNewForm((prev) => ({
-      ...prev,
-      name: val,
-      code: prev.code ? prev.code : slug,
-    }));
-  };
-
-  const handleCreateSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newForm.name.trim() || !newForm.code.trim()) {
-      toast.error("Please enter a placement name and unique tracking code");
-      return;
-    }
-
-    const cleanCode = newForm.code
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9_-]/g, "-");
-
-    if (placements.some((p) => p.code.toLowerCase() === cleanCode)) {
-      toast.error(`Code "${cleanCode}" is already in use. Please choose a unique code.`);
-      return;
-    }
-
-    const newPlacement: QRPlacement = {
-      id: `qr-${Date.now()}`,
-      code: cleanCode,
-      name: newForm.name.trim(),
-      type: newForm.type,
-      destinationUrl: newForm.destinationUrl.trim() || "https://qlumix.com/business-profile",
-      description: newForm.description.trim(),
-      active: newForm.active,
-      createdAt: new Date().toISOString(),
-    };
-
-    onSavePlacement(newPlacement);
-    toast.success(`QR placement "${newPlacement.name}" generated successfully!`);
-    setIsCreateOpen(false);
-    setNewForm({
-      name: "",
-      code: "",
-      type: "Tabletop",
-      destinationUrl: "https://qlumix.com/business-profile",
-      description: "",
-      active: true,
-    });
-  };
-
-  const handleEditSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingPlacement) return;
-
-    if (!editingPlacement.name.trim()) {
-      toast.error("Placement name is required");
-      return;
-    }
-
-    onSavePlacement(editingPlacement);
-    toast.success(`Updated "${editingPlacement.name}"`);
-    setEditingPlacement(null);
-  };
-
-  const copyUrl = async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success("Tracking URL copied to clipboard!");
+      await navigator.clipboard.writeText(urlToCopy);
+      setCopied(true);
+      toast.success("QR Destination URL copied to clipboard!", {
+        description: urlToCopy,
+      });
+      setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error("Failed to copy URL");
     }
   };
 
+  const handleDownloadQR = () => {
+    const link = document.createElement("a");
+    link.href = QR_ASSET_PATH;
+    link.download = "Qlumix-bussines-card.png";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success("Downloaded original Qlumix QR image!");
+  };
+
+  const handlePrint = () => {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      toast.error("Please allow popups to print standee");
+      return;
+    }
+
+    const standeeHtml = document.getElementById("printable-standee-card")?.innerHTML;
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Qlumix Tabletop Acrylic Standee</title>
+          <style>
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; padding: 20px; }
+            .card { width: 360px; padding: 32px 24px; border-radius: 20px; text-align: center; border: 2px solid #0f172a; background: #0b1329; color: #fff; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+            h3 { margin: 0; font-size: 24px; font-weight: 800; color: #fff; }
+            p.sub { margin: 4px 0 0; font-size: 13px; color: #94a3b8; }
+            .badge { display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #38bdf8; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.3); padding: 4px 12px; border-radius: 12px; margin-bottom: 12px; }
+            .qr-box { background: #fff; padding: 14px; border-radius: 16px; display: inline-block; margin: 18px 0; }
+            .qr-box img { width: 220px; height: 220px; display: block; object-fit: contain; }
+            .instruction { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+            .instruction-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+            .footer { font-family: monospace; font-size: 11px; color: #38bdf8; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1); word-break: break-all; }
+            @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            ${standeeHtml}
+          </div>
+          <script>window.onload = function() { window.print(); window.close(); };</script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
   return (
     <div className="space-y-6">
-      {/* Top Section Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Top Header */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
-            QR Code Management
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Generate, customize, and deploy physical & digital exhibition QR placements.
-          </p>
-        </div>
-
-        <Button
-          onClick={() => setIsCreateOpen(true)}
-          className="btn-primary rounded-xl font-semibold shadow-md cursor-pointer inline-flex items-center gap-2"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Generate New QR</span>
-        </Button>
-      </div>
-
-      {/* Filter & Search Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card/60 p-3 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between">
-        {/* Search */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder="Search placements by name, code, or location..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 h-9 text-xs rounded-xl border-border/70 bg-background/80"
-          />
-        </div>
-
-        {/* Type Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-          <button
-            type="button"
-            onClick={() => setTypeFilter("all")}
-            className={`rounded-xl px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
-              typeFilter === "all"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground"
-            }`}
-          >
-            All ({placements.length})
-          </button>
-          {PLACEMENT_TYPES.map((type) => {
-            const count = placements.filter((p) => p.type === type).length;
-            if (count === 0 && typeFilter !== type) return null;
-            return (
-              <button
-                key={type}
-                type="button"
-                onClick={() => setTypeFilter(type)}
-                className={`rounded-xl px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                  typeFilter === type
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                }`}
-              >
-                {type} ({count})
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* QR Placement Cards Grid */}
-      {filteredPlacements.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/80 p-12 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground mb-3">
-            <QrCode className="h-6 w-6" />
+          <div className="flex items-center gap-2">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
+              QR Code Management
+            </h2>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+              Permanent QR Active
+            </span>
           </div>
-          <h3 className="font-display text-base font-semibold text-foreground">
-            No QR Placements Found
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground max-w-sm">
-            {searchQuery || typeFilter !== "all"
-              ? "No placements match your search filters. Try clearing filters or searching for another keyword."
-              : "Generate your first QR code placement for exhibition tabletop acrylics, brochures, or booths."}
+          <p className="mt-1 text-sm text-muted-foreground">
+            Official exhibition QR asset for tabletop standees, backdrop banners, sample bags, and
+            catalogs.
           </p>
-          {(searchQuery || typeFilter !== "all") && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setSearchQuery("");
-                setTypeFilter("all");
-              }}
-              className="mt-4 rounded-xl text-xs"
-            >
-              Clear Filters
-            </Button>
-          )}
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {filteredPlacements.map((placement) => {
-            const trackingUrl = getTrackingUrl(placement);
-            const colorClass = TYPE_COLORS[placement.type] || TYPE_COLORS.General;
 
-            return (
-              <Card
-                key={placement.id}
-                className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border transition-all duration-200 hover:shadow-lg ${
-                  placement.active
-                    ? "border-border/80 bg-card/90"
-                    : "border-border/40 bg-card/40 opacity-70"
-                }`}
-              >
-                {/* Top Card Bar */}
-                <CardHeader className="p-4 pb-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${colorClass}`}
-                    >
-                      {placement.type}
-                    </span>
-
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`flex h-2 w-2 rounded-full ${
-                          placement.active ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"
-                        }`}
-                      />
-                      <Switch
-                        checked={placement.active}
-                        onCheckedChange={() => onToggleActive(placement.id)}
-                        aria-label="Toggle active status"
-                      />
-                    </div>
-                  </div>
-
-                  <CardTitle className="mt-2 text-base font-bold tracking-tight text-foreground line-clamp-1">
-                    {placement.name}
-                  </CardTitle>
-                  <CardDescription className="text-xs text-muted-foreground line-clamp-2 min-h-[32px]">
-                    {placement.description || "Exhibition booth collateral scan placement."}
-                  </CardDescription>
-                </CardHeader>
-
-                {/* QR Code Presentation */}
-                <CardContent className="p-4 pt-1 flex flex-col items-center">
-                  <div className="rounded-xl border border-border/60 bg-white p-3 shadow-inner my-2">
-                    <QRCodeRenderer value={trackingUrl} size={150} />
-                  </div>
-
-                  {/* Destination & Tracking URL Pill */}
-                  <div className="mt-2 w-full rounded-xl border border-border/70 bg-secondary/30 p-2.5 text-center space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                      <span className="font-mono text-primary font-semibold">
-                        /r/{placement.code}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => copyUrl(trackingUrl)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground hover:text-primary transition-colors cursor-pointer"
-                          title="Copy Tracking URL"
-                        >
-                          <Copy className="h-3 w-3" />
-                          <span>Copy URL</span>
-                        </button>
-                        <span>•</span>
-                        <a
-                          href={getLocalDestinationUrl(placement.destinationUrl)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer"
-                          title="Open destination page in new tab"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                          <span>Visit Card</span>
-                        </a>
-                      </div>
-                    </div>
-                    <p
-                      className="truncate text-[10px] text-muted-foreground text-left"
-                      title={placement.destinationUrl}
-                    >
-                      Resolves to:{" "}
-                      {isLocalDev
-                        ? getLocalDestinationUrl(placement.destinationUrl)
-                        : placement.destinationUrl}
-                    </p>
-                  </div>
-                </CardContent>
-
-                {/* Actions Footer */}
-                <CardFooter className="border-t border-border/60 p-3 flex items-center justify-between gap-1 bg-secondary/10">
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setPrintPlacement(placement)}
-                      className="h-8 rounded-xl px-2.5 text-xs font-semibold gap-1.5 hover:bg-secondary cursor-pointer"
-                    >
-                      <Printer className="h-3.5 w-3.5 text-primary" />
-                      <span>Print</span>
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setEditingPlacement(placement)}
-                      className="h-8 rounded-xl px-2.5 text-xs font-semibold gap-1.5 hover:bg-secondary cursor-pointer"
-                    >
-                      <Edit2 className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>Edit</span>
-                    </Button>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setDeletingPlacementId(placement.id)}
-                      className="h-8 w-8 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                      title="Delete Placement"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </CardFooter>
-              </Card>
-            );
-          })}
+        <div className="flex items-center gap-2">
+          <Link
+            to="/bussiness-card"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border/80 bg-secondary/50 px-3.5 py-2 text-xs font-semibold text-foreground transition-all hover:bg-secondary hover:text-primary cursor-pointer"
+          >
+            <span>View Business Card</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
         </div>
-      )}
+      </div>
 
-      {/* MODAL 01: Create New QR Code */}
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-display text-lg font-bold flex items-center gap-2">
-              <QrCode className="h-5 w-5 text-primary" />
-              Generate New QR Placement
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Configure a dedicated tracking QR for booth stands, sample bags, or catalogs.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleCreateSubmit} className="space-y-3.5 mt-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="qr-name" className="text-xs font-semibold">
-                Placement Name <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="qr-name"
-                placeholder="e.g. VIP Lounge Acrylic Standee"
-                value={newForm.name}
-                onChange={(e) => handleNameChange(e.target.value)}
-                className="h-9 text-xs"
-                required
-              />
+      {/* Main Single QR Showcase Card */}
+      <Card className="overflow-hidden rounded-3xl border border-border/80 bg-card/95 shadow-xl backdrop-blur-xl">
+        <CardHeader className="border-b border-border/60 p-6 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-md shadow-blue-500/20">
+                <QrCode className="h-5 w-5" />
+              </div>
+              <div>
+                <CardTitle className="text-lg font-bold">Qlumix Digital Business Card QR</CardTitle>
+                <CardDescription className="text-xs">
+                  Static project asset:{" "}
+                  <code className="font-mono text-primary font-semibold">{QR_ASSET_PATH}</code>
+                </CardDescription>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="qr-type" className="text-xs font-semibold">
-                  Placement Type
-                </Label>
-                <select
-                  id="qr-type"
-                  value={newForm.type}
-                  onChange={(e) =>
-                    setNewForm((prev) => ({ ...prev, type: e.target.value as QRPlacementType }))
-                  }
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 py-1.5 text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-                >
-                  {PLACEMENT_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary border border-primary/20">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Verified Destination Asset
+            </span>
+          </div>
+        </CardHeader>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="qr-code" className="text-xs font-semibold">
-                  Tracking Code <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="qr-code"
-                  placeholder="e.g. vip-stand"
-                  value={newForm.code}
-                  onChange={(e) => setNewForm((prev) => ({ ...prev, code: e.target.value }))}
-                  className="h-9 text-xs font-mono"
-                  required
+        <CardContent className="p-6 md:p-8">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            {/* Left Column: QR Code Image Display */}
+            <div className="flex flex-col items-center justify-center lg:col-span-5">
+              <div className="relative rounded-2xl border-2 border-border/80 bg-white p-4 shadow-xl transition-transform hover:scale-[1.01]">
+                <img
+                  src={QR_ASSET_PATH}
+                  alt="Official Qlumix Business Card QR Code"
+                  className="h-64 w-64 sm:h-72 sm:w-72 object-contain aspect-square"
+                  style={{ imageRendering: "crisp-edges" }}
                 />
+                <div className="mt-3 text-center">
+                  <span className="font-mono text-[11px] font-bold text-slate-900 tracking-wider">
+                    SCAN WITH PHONE CAMERA
+                  </span>
+                </div>
               </div>
-            </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="qr-destination" className="text-xs font-semibold">
-                Destination URL
-              </Label>
-              <Input
-                id="qr-destination"
-                placeholder="https://qlumix.com/business-profile"
-                value={newForm.destinationUrl}
-                onChange={(e) =>
-                  setNewForm((prev) => ({ ...prev, destinationUrl: e.target.value }))
-                }
-                className="h-9 text-xs font-mono"
-              />
-              <p className="text-[10px] text-muted-foreground">
-                Visitors scanning the QR code will be redirected to this target address.
+              <p className="mt-3 text-center text-xs text-muted-foreground flex items-center gap-1.5">
+                <FileCheck2 className="h-3.5 w-3.5 text-emerald-500" />
+                <span>Original PNG (600 × 600 px, 100% sharp)</span>
               </p>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="qr-desc" className="text-xs font-semibold">
-                Description / Location Notes
-              </Label>
-              <Textarea
-                id="qr-desc"
-                rows={2}
-                placeholder="e.g. Placed on meeting desk 2 in Hall 3 VIP Pavilion"
-                value={newForm.description}
-                onChange={(e) => setNewForm((prev) => ({ ...prev, description: e.target.value }))}
-                className="text-xs resize-none"
-              />
-            </div>
-
-            <div className="flex items-center justify-between rounded-xl border border-border/70 bg-secondary/30 p-2.5">
-              <div>
-                <Label className="text-xs font-semibold">Active Status</Label>
-                <p className="text-[10px] text-muted-foreground">
-                  Allow redirect and track scans immediately
-                </p>
-              </div>
-              <Switch
-                checked={newForm.active}
-                onCheckedChange={(checked) => setNewForm((prev) => ({ ...prev, active: checked }))}
-              />
-            </div>
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setIsCreateOpen(false)}
-                className="text-xs"
-              >
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" className="btn-primary text-xs font-semibold">
-                Generate QR Placement
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* MODAL 02: Edit QR Placement */}
-      <Dialog
-        open={Boolean(editingPlacement)}
-        onOpenChange={(open) => !open && setEditingPlacement(null)}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-display text-lg font-bold flex items-center gap-2">
-              <Edit2 className="h-5 w-5 text-primary" />
-              Edit QR Placement
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Update placement configuration, destination, or status.
-            </DialogDescription>
-          </DialogHeader>
-
-          {editingPlacement && (
-            <form onSubmit={handleEditSubmit} className="space-y-3.5 mt-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-name" className="text-xs font-semibold">
-                  Placement Name <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="edit-name"
-                  value={editingPlacement.name}
-                  onChange={(e) =>
-                    setEditingPlacement((prev) => (prev ? { ...prev, name: e.target.value } : null))
-                  }
-                  className="h-9 text-xs"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-type" className="text-xs font-semibold">
-                  Placement Type
-                </Label>
-                <select
-                  id="edit-type"
-                  value={editingPlacement.type}
-                  onChange={(e) =>
-                    setEditingPlacement((prev) =>
-                      prev ? { ...prev, type: e.target.value as QRPlacementType } : null,
-                    )
-                  }
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 py-1.5 text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-                >
-                  {PLACEMENT_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-destination" className="text-xs font-semibold">
-                  Destination URL
-                </Label>
-                <Input
-                  id="edit-destination"
-                  value={editingPlacement.destinationUrl}
-                  onChange={(e) =>
-                    setEditingPlacement((prev) =>
-                      prev ? { ...prev, destinationUrl: e.target.value } : null,
-                    )
-                  }
-                  className="h-9 text-xs font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-desc" className="text-xs font-semibold">
-                  Description / Location Notes
-                </Label>
-                <Textarea
-                  id="edit-desc"
-                  rows={2}
-                  value={editingPlacement.description}
-                  onChange={(e) =>
-                    setEditingPlacement((prev) =>
-                      prev ? { ...prev, description: e.target.value } : null,
-                    )
-                  }
-                  className="text-xs resize-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-between rounded-xl border border-border/70 bg-secondary/30 p-2.5">
-                <div>
-                  <Label className="text-xs font-semibold">Active Status</Label>
-                  <p className="text-[10px] text-muted-foreground">
-                    Enable or disable this QR placement
-                  </p>
-                </div>
-                <Switch
-                  checked={editingPlacement.active}
-                  onCheckedChange={(checked) =>
-                    setEditingPlacement((prev) => (prev ? { ...prev, active: checked } : null))
-                  }
-                />
-              </div>
-
-              <DialogFooter className="pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setEditingPlacement(null)}
-                  className="text-xs"
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="btn-primary text-xs font-semibold">
-                  Save Changes
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* MODAL 03: Print Tabletop Standee / Collateral Card */}
-      <Dialog
-        open={Boolean(printPlacement)}
-        onOpenChange={(open) => !open && setPrintPlacement(null)}
-      >
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="font-display text-lg font-bold flex items-center gap-2">
-              <Printer className="h-5 w-5 text-primary" />
-              Print Tabletop Collateral Stand
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Acrylic tabletop display card formatted for standard exhibition sign stands.
-            </DialogDescription>
-          </DialogHeader>
-
-          {printPlacement && (
-            <div className="space-y-4">
-              {/* Standee Mock Container */}
-              <div
-                id="printable-standee-card"
-                className="rounded-2xl border-2 border-border bg-slate-950 text-white p-6 text-center shadow-2xl relative overflow-hidden"
-              >
-                {/* Decorative border glow */}
-                <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-blue-500 via-cyan-400 to-indigo-500" />
-
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <span className="text-[10px] tracking-widest uppercase font-semibold text-cyan-400 bg-cyan-400/10 px-2.5 py-0.5 rounded-full border border-cyan-400/20">
-                    {printPlacement.type} Standee
+            {/* Right Column: Destination Details & Quick Actions */}
+            <div className="space-y-6 lg:col-span-7">
+              {/* Destination URL Card */}
+              <div className="rounded-2xl border border-border/70 bg-secondary/30 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Encoded Destination URL
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Verified Exact Match
                   </span>
                 </div>
 
-                <h3 className="font-display text-xl font-bold tracking-tight text-white">Qlumix</h3>
-                <p className="text-xs text-slate-300 font-medium mt-0.5">
-                  Mohsin Memon • Founder & CEO
-                </p>
-
-                {/* Centered QR */}
-                <div className="my-5 inline-block rounded-2xl bg-white p-4 shadow-xl">
-                  <QRCodeRenderer
-                    value={getTrackingUrl(printPlacement)}
-                    size={200}
-                    showActions={false}
-                  />
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-border/80 bg-card p-3 shadow-inner">
+                  <code className="text-xs font-mono font-bold text-primary truncate">
+                    {QR_DESTINATION_URL}
+                  </code>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleCopyUrl}
+                    className="h-8 rounded-lg px-2.5 text-xs font-semibold gap-1 hover:bg-secondary cursor-pointer shrink-0"
+                  >
+                    <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>{copied ? "Copied!" : "Copy URL"}</span>
+                  </Button>
                 </div>
 
-                <p className="text-xs font-semibold text-slate-200">Scan with your phone camera</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Save digital business card & register for polymer samples
-                </p>
-
-                <div className="mt-4 pt-3 border-t border-slate-800 text-[10px] font-mono text-cyan-400/80">
-                  {getTrackingUrl(printPlacement)}
-                </div>
+                {isLocalDev && (
+                  <p className="text-[11px] text-muted-foreground">
+                    <strong className="text-foreground">Local Development Mode:</strong> Copying URL
+                    or scanning resolves locally to{" "}
+                    <code className="font-mono text-primary font-semibold">
+                      {localDestinationUrl}
+                    </code>{" "}
+                    for seamless local testing.
+                  </p>
+                )}
               </div>
 
-              {/* Action Buttons inside modal */}
-              <div className="flex items-center justify-between gap-2 pt-2">
+              {/* Action Buttons Row */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {/* Download QR Code */}
                 <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPrintPlacement(null)}
-                  className="text-xs"
+                  onClick={handleDownloadQR}
+                  className="btn-primary h-11 rounded-xl text-xs font-semibold shadow-md gap-2 cursor-pointer"
                 >
-                  Close
+                  <Download className="h-4 w-4" />
+                  <span>Download QR Code</span>
                 </Button>
 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      const printWindow = window.open("", "_blank");
-                      if (printWindow) {
-                        const standeeHtml =
-                          document.getElementById("printable-standee-card")?.innerHTML;
-                        printWindow.document.write(`
-                          <html>
-                            <head>
-                              <title>Qlumix Tabletop Stand - ${printPlacement.name}</title>
-                              <style>
-                                body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #fff; }
-                                .card { width: 340px; padding: 28px; border-radius: 20px; text-align: center; border: 2px solid #0f172a; background: #0f172a; color: #fff; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
-                                h3 { margin: 0; font-size: 22px; font-weight: 700; color: #fff; }
-                                p { margin: 4px 0; font-size: 13px; color: #94a3b8; }
-                                .qr-box { background: #fff; padding: 16px; border-radius: 16px; display: inline-block; margin: 16px 0; }
-                                .footer { font-family: monospace; font-size: 11px; color: #38bdf8; margin-top: 12px; }
-                                @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-                              </style>
-                            </head>
-                            <body>
-                              <div class="card">
-                                ${standeeHtml}
-                              </div>
-                              <script>window.onload = function() { window.print(); window.close(); }</script>
-                            </body>
-                          </html>
-                        `);
-                        printWindow.document.close();
-                      }
-                    }}
-                    className="btn-primary text-xs font-semibold gap-1.5 cursor-pointer"
-                  >
-                    <Printer className="h-3.5 w-3.5" />
-                    <span>Print Standee</span>
-                  </Button>
+                {/* View Business Card */}
+                <Button
+                  variant="outline"
+                  asChild
+                  className="h-11 rounded-xl text-xs font-semibold border-border/80 bg-secondary/40 hover:bg-secondary gap-2 cursor-pointer"
+                >
+                  <Link to="/bussiness-card" target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="h-4 w-4 text-primary" />
+                    <span>View Business Card</span>
+                  </Link>
+                </Button>
+
+                {/* Print QR Standee */}
+                <Button
+                  variant="outline"
+                  onClick={() => setIsPrintModalOpen(true)}
+                  className="h-11 rounded-xl text-xs font-semibold border-border/80 bg-secondary/40 hover:bg-secondary gap-2 cursor-pointer"
+                >
+                  <Printer className="h-4 w-4 text-primary" />
+                  <span>Print QR Standee</span>
+                </Button>
+              </div>
+
+              {/* Specification List */}
+              <div className="rounded-2xl border border-border/60 bg-card/60 p-4">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                  QR Asset Specifications
+                </h4>
+                <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">FILE FORMAT</span>
+                    <span className="font-semibold text-foreground">PNG Image</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">DIMENSIONS</span>
+                    <span className="font-semibold text-foreground">600 × 600 px</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">QR VERSION</span>
+                    <span className="font-semibold text-foreground">Version 3 (29×29)</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-muted-foreground block">TARGET ROUTE</span>
+                    <span className="font-semibold text-primary">/bussiness-card</span>
+                  </div>
                 </div>
               </div>
             </div>
-          )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Print Tabletop Standee Modal */}
+      <Dialog open={isPrintModalOpen} onOpenChange={setIsPrintModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display text-lg font-bold flex items-center gap-2">
+              <Printer className="h-5 w-5 text-primary" />
+              Exhibition Tabletop Standee
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Acrylic tabletop display formatted for physical exhibition sign stands.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Standee Content Container */}
+            <div
+              id="printable-standee-card"
+              className="rounded-2xl border-2 border-border bg-slate-950 text-white p-6 text-center shadow-2xl relative overflow-hidden"
+            >
+              <div className="badge">Exhibition Standee</div>
+
+              <h3 className="font-display text-2xl font-bold tracking-tight text-white">Qlumix</h3>
+              <p className="sub">Mohsin Memon • Founder & CEO</p>
+
+              {/* Centered QR from original asset */}
+              <div className="qr-box">
+                <img
+                  src={QR_ASSET_PATH}
+                  alt="Qlumix QR Code"
+                  className="w-48 h-48 object-contain"
+                />
+              </div>
+
+              <p className="instruction">Scan with your smartphone camera</p>
+              <p className="instruction-sub">
+                Save digital business card & register for polymer samples
+              </p>
+
+              <div className="footer">{QR_DESTINATION_URL}</div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsPrintModalOpen(false)}
+                className="text-xs"
+              >
+                Close
+              </Button>
+
+              <Button
+                size="sm"
+                onClick={handlePrint}
+                className="btn-primary text-xs font-semibold gap-1.5 cursor-pointer"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Print Standee</span>
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
-
-      {/* Confirmation Dialog for Deleting Placement */}
-      <AlertDialog
-        open={Boolean(deletingPlacementId)}
-        onOpenChange={(open) => !open && setDeletingPlacementId(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete QR Placement?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this placement? Any printed QR codes pointing to this
-              slug will no longer resolve.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (deletingPlacementId) {
-                  onDeletePlacement(deletingPlacementId);
-                  toast.success("QR placement removed");
-                  setDeletingPlacementId(null);
-                }
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

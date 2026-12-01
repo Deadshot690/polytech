@@ -163,11 +163,11 @@ function AdminLoginPage() {
           {/* Public Return Link */}
           <div className="mt-6 border-t border-border/60 pt-4 text-center">
             <Link
-              to="/business-profile"
+              to="/bussiness-card"
               className="text-xs text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1.5"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-              <span>Return to Public Business Profile</span>
+              <span>Return to Public Business Card</span>
             </Link>
           </div>
         </div>

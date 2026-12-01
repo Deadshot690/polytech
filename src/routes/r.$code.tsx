@@ -33,7 +33,7 @@ function RedirectQRRoute() {
       },
     });
 
-    const target = matchedPlacement?.destinationUrl || "/business-profile";
+    const target = matchedPlacement?.destinationUrl || "/bussiness-card";
 
     const timer = setTimeout(() => {
       if (typeof window !== "undefined") {
@@ -49,14 +49,14 @@ function RedirectQRRoute() {
             // production domain (qlumix.com) doesn't throw a 404
             if (isLocalDev || parsed.origin === window.location.origin) {
               const localPath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-              navigate({ to: localPath || "/business-profile" });
+              navigate({ to: localPath || "/bussiness-card" });
               return;
             } else {
               window.location.href = target;
               return;
             }
           } catch {
-            navigate({ to: "/business-profile" });
+            navigate({ to: "/bussiness-card" });
             return;
           }
         } else {

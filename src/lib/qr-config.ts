@@ -93,7 +93,7 @@ export const DEFAULT_PROFILE: BusinessProfile = {
   whatsapp: "+91 9033118051",
   email: "info@qlumix.com",
   website: "https://qlumix.com/",
-  destinationQrUrl: "https://qlumix.com/business-profile",
+  destinationQrUrl: "https://qlumix.com/bussiness-card",
   address: "Plot No. 111-114, Tasnim Nagar, Unn Industrial Estate, Sachin Naka",
   city: "Surat",
   state: "Gujarat",
@@ -405,7 +405,7 @@ export function downloadBusinessCardPDF(profile: BusinessProfile = DEFAULT_PROFI
   if (typeof window === "undefined") return;
 
   const origin = window.location.origin || "https://qlumix.com";
-  const qrTarget = profile.destinationQrUrl || `${origin}/business-profile`;
+  const qrTarget = profile.destinationQrUrl || "https://qlumix.com/bussiness-card";
 
   let qrSvgString = "";
   try {
