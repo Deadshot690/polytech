@@ -11,17 +11,24 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SustainabilityRouteImport } from './routes/sustainability'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as QrCodeRouteImport } from './routes/qr-code'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as BussinessCardRouteImport } from './routes/bussiness-card'
+import { Route as BusinessProfileRouteImport } from './routes/business-profile'
+import { Route as BusinessCardRouteImport } from './routes/business-card'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProductsIndexRouteImport } from './routes/products.index'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as RCodeRouteImport } from './routes/r.$code'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as AdminQrCodeRouteImport } from './routes/admin.qr-code'
+import { Route as AdminLoginRouteImport } from './routes/admin.login'
 
 const SustainabilityRoute = SustainabilityRouteImport.update({
   id: '/sustainability',
@@ -31,6 +38,11 @@ const SustainabilityRoute = SustainabilityRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QrCodeRoute = QrCodeRouteImport.update({
+  id: '/qr-code',
+  path: '/qr-code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsRoute = ProjectsRouteImport.update({
@@ -51,6 +63,21 @@ const GalleryRoute = GalleryRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BussinessCardRoute = BussinessCardRouteImport.update({
+  id: '/bussiness-card',
+  path: '/bussiness-card',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BusinessProfileRoute = BusinessProfileRouteImport.update({
+  id: '/business-profile',
+  path: '/business-profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BusinessCardRoute = BusinessCardRouteImport.update({
+  id: '/business-card',
+  path: '/business-card',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogRoute = BlogRouteImport.update({
@@ -78,6 +105,11 @@ const BlogIndexRoute = BlogIndexRouteImport.update({
   path: '/',
   getParentRoute: () => BlogRoute,
 } as any)
+const RCodeRoute = RCodeRouteImport.update({
+  id: '/r/$code',
+  path: '/r/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductsSlugRoute = ProductsSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
@@ -88,32 +120,56 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => BlogRoute,
 } as any)
+const AdminQrCodeRoute = AdminQrCodeRouteImport.update({
+  id: '/admin/qr-code',
+  path: '/admin/qr-code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin/login',
+  path: '/admin/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/blog': typeof BlogRouteWithChildren
+  '/business-card': typeof BusinessCardRoute
+  '/business-profile': typeof BusinessProfileRoute
+  '/bussiness-card': typeof BussinessCardRoute
   '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/products': typeof ProductsRouteWithChildren
   '/projects': typeof ProjectsRoute
+  '/qr-code': typeof QrCodeRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sustainability': typeof SustainabilityRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/qr-code': typeof AdminQrCodeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/r/$code': typeof RCodeRoute
   '/blog/': typeof BlogIndexRoute
   '/products/': typeof ProductsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/business-card': typeof BusinessCardRoute
+  '/business-profile': typeof BusinessProfileRoute
+  '/bussiness-card': typeof BussinessCardRoute
   '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/projects': typeof ProjectsRoute
+  '/qr-code': typeof QrCodeRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sustainability': typeof SustainabilityRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/qr-code': typeof AdminQrCodeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/r/$code': typeof RCodeRoute
   '/blog': typeof BlogIndexRoute
   '/products': typeof ProductsIndexRoute
 }
@@ -122,14 +178,21 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/blog': typeof BlogRouteWithChildren
+  '/business-card': typeof BusinessCardRoute
+  '/business-profile': typeof BusinessProfileRoute
+  '/bussiness-card': typeof BussinessCardRoute
   '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/products': typeof ProductsRouteWithChildren
   '/projects': typeof ProjectsRoute
+  '/qr-code': typeof QrCodeRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sustainability': typeof SustainabilityRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/qr-code': typeof AdminQrCodeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/r/$code': typeof RCodeRoute
   '/blog/': typeof BlogIndexRoute
   '/products/': typeof ProductsIndexRoute
 }
@@ -139,27 +202,41 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/blog'
+    | '/business-card'
+    | '/business-profile'
+    | '/bussiness-card'
     | '/contact'
     | '/gallery'
     | '/products'
     | '/projects'
+    | '/qr-code'
     | '/sitemap.xml'
     | '/sustainability'
+    | '/admin/login'
+    | '/admin/qr-code'
     | '/blog/$slug'
     | '/products/$slug'
+    | '/r/$code'
     | '/blog/'
     | '/products/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
+    | '/business-card'
+    | '/business-profile'
+    | '/bussiness-card'
     | '/contact'
     | '/gallery'
     | '/projects'
+    | '/qr-code'
     | '/sitemap.xml'
     | '/sustainability'
+    | '/admin/login'
+    | '/admin/qr-code'
     | '/blog/$slug'
     | '/products/$slug'
+    | '/r/$code'
     | '/blog'
     | '/products'
   id:
@@ -167,14 +244,21 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/blog'
+    | '/business-card'
+    | '/business-profile'
+    | '/bussiness-card'
     | '/contact'
     | '/gallery'
     | '/products'
     | '/projects'
+    | '/qr-code'
     | '/sitemap.xml'
     | '/sustainability'
+    | '/admin/login'
+    | '/admin/qr-code'
     | '/blog/$slug'
     | '/products/$slug'
+    | '/r/$code'
     | '/blog/'
     | '/products/'
   fileRoutesById: FileRoutesById
@@ -183,12 +267,19 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   BlogRoute: typeof BlogRouteWithChildren
+  BusinessCardRoute: typeof BusinessCardRoute
+  BusinessProfileRoute: typeof BusinessProfileRoute
+  BussinessCardRoute: typeof BussinessCardRoute
   ContactRoute: typeof ContactRoute
   GalleryRoute: typeof GalleryRoute
   ProductsRoute: typeof ProductsRouteWithChildren
   ProjectsRoute: typeof ProjectsRoute
+  QrCodeRoute: typeof QrCodeRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SustainabilityRoute: typeof SustainabilityRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminQrCodeRoute: typeof AdminQrCodeRoute
+  RCodeRoute: typeof RCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -205,6 +296,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qr-code': {
+      id: '/qr-code'
+      path: '/qr-code'
+      fullPath: '/qr-code'
+      preLoaderRoute: typeof QrCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects': {
@@ -233,6 +331,27 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bussiness-card': {
+      id: '/bussiness-card'
+      path: '/bussiness-card'
+      fullPath: '/bussiness-card'
+      preLoaderRoute: typeof BussinessCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/business-profile': {
+      id: '/business-profile'
+      path: '/business-profile'
+      fullPath: '/business-profile'
+      preLoaderRoute: typeof BusinessProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/business-card': {
+      id: '/business-card'
+      path: '/business-card'
+      fullPath: '/business-card'
+      preLoaderRoute: typeof BusinessCardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog': {
@@ -270,6 +389,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogIndexRouteImport
       parentRoute: typeof BlogRoute
     }
+    '/r/$code': {
+      id: '/r/$code'
+      path: '/r/$code'
+      fullPath: '/r/$code'
+      preLoaderRoute: typeof RCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/products/$slug': {
       id: '/products/$slug'
       path: '/$slug'
@@ -283,6 +409,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/blog/$slug'
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof BlogRoute
+    }
+    '/admin/qr-code': {
+      id: '/admin/qr-code'
+      path: '/admin/qr-code'
+      fullPath: '/admin/qr-code'
+      preLoaderRoute: typeof AdminQrCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/admin/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -317,12 +457,19 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   BlogRoute: BlogRouteWithChildren,
+  BusinessCardRoute: BusinessCardRoute,
+  BusinessProfileRoute: BusinessProfileRoute,
+  BussinessCardRoute: BussinessCardRoute,
   ContactRoute: ContactRoute,
   GalleryRoute: GalleryRoute,
   ProductsRoute: ProductsRouteWithChildren,
   ProjectsRoute: ProjectsRoute,
+  QrCodeRoute: QrCodeRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SustainabilityRoute: SustainabilityRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminQrCodeRoute: AdminQrCodeRoute,
+  RCodeRoute: RCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
